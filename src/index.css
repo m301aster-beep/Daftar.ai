@@ -295,3 +295,126 @@
 @media(min-width:1024px){.app-header{margin-right:254px}.app-sidebar~.app-header{}body:has(.app-sidebar) main{margin-right:254px}.app-sidebar~div{}}
 @media(max-width:1023px){.app-sidebar{transform:translateX(105%);transition:transform .25s ease}.app-sidebar.is-open{transform:translateX(0)}.sidebar-close{display:block}.sidebar-backdrop{position:fixed;inset:0;z-index:35;display:block;border:0;background:#10223855}.app-header{padding:0 18px}.mobile-menu{display:grid}.header-search{width:42px;justify-content:center}.header-search span,.header-search kbd,.header-user strong{display:none}.header-user{padding:4px}.profile-page{padding-top:0}}
 @media(max-width:640px){.header-title h1{font-size:16px}.profile-hero-content{align-items:flex-start;flex-wrap:wrap;padding:0 16px 18px;margin-top:-28px}.profile-identity{padding-top:26px}.profile-identity h2{font-size:19px}.profile-status{margin-right:0;margin-top:-2px}.profile-grid{grid-template-columns:1fr}.profile-details{grid-column:auto}.profile-form{grid-template-columns:1fr}.profile-save-row{align-items:flex-start;flex-direction:column}.primary-button{width:100%;justify-content:center}.app-header{min-height:66px}}
+
+/* ===================================================================
+   تحديث المظهر 2026 — هوية لونية جديدة: أخضر مائي هادئ + ذهبي دافئ
+   =================================================================== */
+:root {
+  --d-teal-900: #0f3d3a;
+  --d-teal-700: #0f766e;
+  --d-teal-600: #0d9488;
+  --d-teal-500: #14b8a6;
+  --d-teal-400: #2dd4bf;
+  --d-gold-500: #f59e0b;
+  --d-gold-400: #fbbf24;
+  --d-paper: #f6f7f4;
+  --d-line: #e4eae6;
+  --d-ink: #10211e;
+  --d-muted: #5d716c;
+}
+
+/* خلفية الصفحة: تدرّجان ناعمان بدل اللون المسطح */
+html:not([data-theme="dark"]) body {
+  background:
+    radial-gradient(1100px 560px at 88% -12%, #d5f2ec 0%, transparent 62%),
+    radial-gradient(900px 520px at -6% 0%, #fdf0d8 0%, transparent 58%),
+    var(--d-paper) !important;
+}
+
+/* الشريط الجانبي */
+.app-sidebar {
+  background: linear-gradient(180deg, #ffffff 0%, #f7fbfa 100%) !important;
+  border-left: 1px solid var(--d-line) !important;
+  box-shadow: -18px 0 48px rgba(15, 61, 58, 0.06) !important;
+  width: 262px;
+}
+.brand-mark {
+  background: linear-gradient(135deg, var(--d-teal-500), var(--d-teal-700)) !important;
+  box-shadow: 0 10px 22px rgba(13, 148, 136, 0.28) !important;
+}
+.sidebar-brand strong { color: var(--d-ink) !important; }
+.sidebar-brand span { color: #8ba39d !important; }
+.sidebar-profile {
+  background: linear-gradient(135deg, #f2fbf9, #fbfdfc) !important;
+  border: 1px solid #e2efeb !important;
+}
+.sidebar-section {
+  display: block;
+  margin: 16px 12px 6px;
+  color: #9aada8;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.sidebar-nav { gap: 4px; }
+.sidebar-nav button {
+  padding: 8px 10px !important;
+  border-radius: 13px !important;
+  font-weight: 700 !important;
+  color: #4d615d !important;
+  gap: 10px !important;
+}
+.sidebar-nav button .nav-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #eef6f4;
+  color: var(--d-teal-700);
+  transition: 0.2s;
+}
+.sidebar-nav button:hover { background: #eef7f5 !important; color: var(--d-teal-700) !important; }
+.sidebar-nav button:hover .nav-icon { background: #d9efeb; }
+.sidebar-nav button.active {
+  background: linear-gradient(90deg, #e3f7f3, #f6fcfb) !important;
+  color: var(--d-teal-700) !important;
+  box-shadow: inset -3px 0 var(--d-teal-500) !important;
+}
+.sidebar-nav button.active .nav-icon {
+  background: linear-gradient(135deg, var(--d-teal-500), var(--d-teal-700));
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(13, 148, 136, 0.3);
+}
+.sidebar-nav button small { background: #fef3e2 !important; color: var(--d-gold-500) !important; }
+.app-header {
+  background: rgba(255, 255, 255, 0.78) !important;
+  border-bottom: 1px solid var(--d-line) !important;
+}
+.avatar { background: linear-gradient(135deg, var(--d-teal-500), var(--d-teal-700)) !important; }
+.gradient-text { background: linear-gradient(135deg, var(--d-teal-600) 0%, var(--d-gold-500) 100%) !important; -webkit-background-clip: text; background-clip: text; }
+::selection { background: rgba(20, 184, 166, 0.28) !important; }
+
+/* بطاقات أنعم مع حافة علوية ملوّنة */
+html:not([data-theme="dark"]) .shadow-card {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 20px 40px -28px rgba(16, 33, 30, 0.28) !important;
+}
+html:not([data-theme="dark"]) .rounded-2xl.border-white\/5 {
+  border-color: rgba(16, 33, 30, 0.07) !important;
+}
+
+/* أزرار أساسية */
+.primary-button, .profile-save-row .primary-button {
+  background: linear-gradient(135deg, var(--d-teal-600), var(--d-teal-700)) !important;
+  box-shadow: 0 10px 22px -12px rgba(13, 148, 136, 0.6) !important;
+}
+
+/* الوضع الليلي: نفس الهوية بألوان أعمق */
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(1000px 520px at 85% -10%, #0d3b36 0%, transparent 60%),
+    radial-gradient(800px 480px at 0% 0%, #3a2a10 0%, transparent 55%),
+    #04120f !important;
+}
+html[data-theme="dark"] .app-sidebar {
+  background: linear-gradient(180deg, #08201c 0%, #061713 100%) !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+html[data-theme="dark"] .sidebar-brand strong { color: #eef7f4 !important; }
+html[data-theme="dark"] .sidebar-profile { background: rgba(255, 255, 255, 0.03) !important; border-color: rgba(255, 255, 255, 0.07) !important; }
+html[data-theme="dark"] .sidebar-nav button { color: #a9c4be !important; }
+html[data-theme="dark"] .sidebar-nav button .nav-icon { background: rgba(255, 255, 255, 0.05); color: var(--d-teal-400); }
+html[data-theme="dark"] .sidebar-nav button:hover { background: rgba(20, 184, 166, 0.1) !important; color: #e6f7f3 !important; }
+html[data-theme="dark"] .sidebar-nav button.active { background: rgba(20, 184, 166, 0.16) !important; color: #f0fffb !important; }
+html[data-theme="dark"] .app-header { background: rgba(6, 23, 19, 0.82) !important; border-bottom-color: rgba(255, 255, 255, 0.06) !important; }

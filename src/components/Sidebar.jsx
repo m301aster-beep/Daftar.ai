@@ -3,6 +3,13 @@ import { BarChart3, BookOpen, BrainCircuit, FolderOpen, GraduationCap, Languages
 import { navItems } from "@/data/mockData";
 import { getLanguage, setLanguage, translations, getTheme, setTheme } from "@/lib/i18n";
 
+// ترتيب الأيقونات في مجموعات واضحة بدل قائمة واحدة طويلة
+const navGroups = [
+  { label: "مساحة العمل", ids: ["dashboard", "generator", "students"] },
+  { label: "المتابعة اليومية", ids: ["groups", "payments", "questions", "reports", "archive"] },
+  { label: "الإدارة", ids: ["tools", "automation", "settings"] },
+];
+
 const icons = { LayoutDashboard, Sparkles, Users, UsersRound, Wallet, FolderKanban, FolderOpen, Workflow, UserRound, BookOpen, BrainCircuit, BarChart3, Settings, GraduationCap };
 
 export default function Sidebar({ active, onSelect, onLogout, isOpen, onClose, profile }) {
@@ -34,14 +41,20 @@ export default function Sidebar({ active, onSelect, onLogout, isOpen, onClose, p
         <div className="min-w-0"><strong>{profile?.name || "ملف المعلم"}</strong><span>{profile?.organization || "الكونية"}</span></div>
       </div>
       <nav className="sidebar-nav" aria-label="التنقل الرئيسي">
-        <span className="sidebar-label">مساحة العمل</span>
-        {navItems.map((item) => {
-          const Icon = icons[item.icon] || LayoutDashboard;
-          return <button key={item.id} className={active === item.id ? "active" : ""} onClick={() => { onSelect(item.id); onClose(); }}>
-            <Icon size={18} strokeWidth={active === item.id ? 2.4 : 2} />
-            <span>{t.nav[item.id] || item.label}</span>
-            {item.id === "generator" && <small>AI</small>}
-          </button>;
+        {navGroups.map((group) => {
+          const items = group.ids.map((id) => navItems.find((item) => item.id === id)).filter(Boolean);
+          if (!items.length) return null;
+          return <div key={group.label}>
+            <span className="sidebar-section">{group.label}</span>
+            {items.map((item) => {
+              const Icon = icons[item.icon] || LayoutDashboard;
+              return <button key={item.id} className={active === item.id ? "active" : ""} onClick={() => { onSelect(item.id); onClose(); }}>
+                <span className="nav-icon"><Icon size={17} strokeWidth={active === item.id ? 2.5 : 2} /></span>
+                <span>{t.nav[item.id] || item.label}</span>
+                {item.id === "generator" && <small>AI</small>}
+              </button>;
+            })}
+          </div>;
         })}
       </nav>
       <div className="sidebar-footer">
