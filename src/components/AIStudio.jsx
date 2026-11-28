@@ -380,7 +380,7 @@ export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSee
               {saveError && <p className="px-4 py-2 text-[11px] text-amber-300 bg-amber-400/10 border-b border-amber-400/20">{saveError}</p>}
               {result && generator === "local" && !loading && (
                 <p className="px-4 py-2 text-[11px] text-amber-300/90 bg-amber-400/10 border-b border-amber-400/20">
-                  تم التوليد بالمحرك المحلي (قوالب). لتشغيل التوليد الحقيقي أضف مفتاح XAI_API_KEY على السيرفر.
+                  تم التوليد بالمحرك المحلي (قوالب). لتشغيل التوليد الحقيقي أضف مفتاح GROQ_API_KEY على السيرفر.
                 </p>
               )}
               <div className="p-5 min-h-[220px] max-h-[560px] overflow-y-auto">

@@ -172,7 +172,7 @@ export async function getAIStatus() {
   }
 }
 
-// توليد حقيقي عبر xAI (Grok). لو المفتاح غير مضبوط على السيرفر
+// توليد حقيقي عبر Groq. لو المفتاح غير مضبوط على السيرفر
 // ترجع data = null و fallback = "local" فيستخدم الاستوديو المحرك المحلي.
 export async function generateWithAI(tool, params) {
   try {
