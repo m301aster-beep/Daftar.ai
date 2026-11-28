@@ -18,6 +18,7 @@ import ContentLibrary from "@/components/ContentLibrary";
 import ReportsPanel from "@/components/ReportsPanel";
 import GroupsPanel from "@/components/GroupsPanel";
 import PaymentsPanel from "@/components/PaymentsPanel";
+import QuestionBankPanel from "@/components/QuestionBankPanel";
 
 // عناوين الأقسام
 const titles = {
@@ -27,6 +28,7 @@ const titles = {
   students: "إدارة الطلاب",
   groups: "المجموعات والحضور",
   payments: "التحصيل والمدفوعات",
+  questions: "بنك الأسئلة",
   archive: "أرشيف الدروس",
   automation: "الأتمتة المجدولة",
   reports: "التقارير",
@@ -267,6 +269,16 @@ function Workspace() {
                   <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-white tracking-tight">التحصيل والمدفوعات</h1>
                 </div>
                 <PaymentsPanel students={workspace.students} teacherName={profile?.name || ""} />
+              </div>
+            )}
+
+            {/* ====== بنك الأسئلة ====== */}
+            {active === "questions" && (
+              <div className="space-y-6 animate-fade-in-up">
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-white tracking-tight">بنك الأسئلة</h1>
+                </div>
+                <QuestionBankPanel teacherName={profile?.name || ""} />
               </div>
             )}
 

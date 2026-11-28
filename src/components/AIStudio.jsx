@@ -6,6 +6,8 @@ import {
   Check,
   Save,
   Download,
+  Printer,
+  FolderPlus,
   Loader2,
   RotateCcw,
   FileText,
@@ -20,7 +22,9 @@ import {
   difficultyLevels,
 } from "@/lib/eduEngine";
 import GeneratedResult from "@/components/GeneratedResult";
-import { createContent, generateWithAI } from "@/lib/api";
+import { createContent, generateWithAI, saveQuestions } from "@/lib/api";
+import { useTeacher } from "@/lib/teacherContext";
+import { printPaper } from "@/lib/paper";
 
 // إعدادات كل أداة (الحقول المطلوبة + العنوان)
 const toolConfig = {
@@ -54,6 +58,9 @@ const purposes = ["تدريبات حصصية", "واجب منزلي", "تقوي�
  * يختار المعلم الأداة، ثم يملأ بيانات الدرس فيولّد المحرك المخرج.
  */
 export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSeed, onSaved }) {
+  const { profile } = useTeacher();
+  const profileName = profile?.name || "";
+  const schoolName = profile?.organization || "";
   const [tool, setTool] = useState(selectedTool || "exam");
   const [form, setForm] = useState({
     subject: "اللغة العربية",
@@ -71,6 +78,8 @@ export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSee
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [generator, setGenerator] = useState(""); // "ai" | "local"
+  const [bankSaved, setBankSaved] = useState(false);
+  const [bankBusy, setBankBusy] = useState(false);
   const topicRef = useRef(null);
 
   const cfg = toolConfig[tool];
@@ -162,6 +171,40 @@ export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSee
     } finally {
       setSaving(false);
     }
+  };
+
+  // حفظ الأسئلة المولّدة في بنك الأسئلة (اختيار من متعدد + مقالي)
+  const saveToBank = async () => {
+    if (!result || bankBusy) return;
+    const meta = result.meta || {};
+    const items = [
+      ...(result.mcqs || []).map((q) => ({
+        subject: meta.subject, grade: meta.grade, topic: meta.topic,
+        kind: "mcq",
+        payload: { stem: q.stem || q.question, options: q.options || [], correctIndex: q.correctIndex, marks: q.marks, bloom: q.bloom, difficulty: q.difficulty, modelAnswer: q.modelAnswer },
+      })),
+      ...(result.essays || []).map((q) => ({
+        subject: meta.subject, grade: meta.grade, topic: meta.topic,
+        kind: "essay",
+        payload: { stem: q.stem || q.question, marks: q.marks, bloom: q.bloom, modelAnswer: q.modelAnswer },
+      })),
+    ];
+    if (!items.length) return;
+    setBankBusy(true);
+    try {
+      await saveQuestions({ items, subject: meta.subject, grade: meta.grade, topic: meta.topic, source: generator === "ai" ? "groq" : "local" });
+      setBankSaved(true);
+      setTimeout(() => setBankSaved(false), 2500);
+    } catch (error) {
+      setSaveError(error.message || "تعذر الحفظ في بنك الأسئلة");
+    } finally {
+      setBankBusy(false);
+    }
+  };
+
+  const handlePrint = () => {
+    if (!result) return;
+    printPaper({ result, teacherName: profileName, schoolName: schoolName });
   };
 
   const handleExport = () => {
@@ -374,6 +417,8 @@ export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSee
                     />
                     <ActionBtn icon={Sparkles} label="نشر" onClick={() => persist("published")} />
                     <ActionBtn icon={Download} label="تصدير" onClick={handleExport} />
+                    <ActionBtn icon={Printer} label="طباعة / PDF" onClick={handlePrint} />
+                    <ActionBtn icon={bankSaved ? Check : FolderPlus} label={bankSaved ? "حُفظ بالبنك" : "بنك الأسئلة"} active={bankSaved} onClick={saveToBank} />
                   </div>
                 )}
               </div>
