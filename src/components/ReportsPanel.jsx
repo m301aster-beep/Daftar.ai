@@ -25,7 +25,7 @@ export default function ReportsPanel({ students = [], content = [], dashboard = 
 
   const byGrade = useMemo(() => {
     const map = new Map();
-    students.forEach((student) => {
+    students.filter((student) => student.status !== "archived").forEach((student) => {
       const key = (student.grade || "غير محدد").trim() || "غير محدد";
       map.set(key, (map.get(key) || 0) + 1);
     });
