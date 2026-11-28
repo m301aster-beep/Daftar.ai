@@ -5,6 +5,8 @@ export const navItems = [
   { id: "dashboard", label: "الرئيسية", icon: "LayoutDashboard" },
   { id: "generator", label: "الاستوديو", icon: "Sparkles" },
   { id: "students", label: "الطلاب", icon: "Users" },
+  { id: "groups", label: "المجموعات", icon: "UsersRound" },
+  { id: "payments", label: "التحصيل", icon: "Wallet" },
   { id: "archive", label: "المحفوظات", icon: "FolderOpen" },
   { id: "automation", label: "الأتمتة", icon: "Workflow" },
   { id: "reports", label: "التقارير", icon: "BarChart3" },

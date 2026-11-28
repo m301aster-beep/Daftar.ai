@@ -16,6 +16,8 @@ import { loadWorkspace } from "@/lib/api";
 import TeacherProfilePanel from "@/components/TeacherProfilePanel";
 import ContentLibrary from "@/components/ContentLibrary";
 import ReportsPanel from "@/components/ReportsPanel";
+import GroupsPanel from "@/components/GroupsPanel";
+import PaymentsPanel from "@/components/PaymentsPanel";
 
 // عناوين الأقسام
 const titles = {
@@ -23,6 +25,8 @@ const titles = {
   generator: "الاستوديو الذكي",
   tools: "أدوات المدرس",
   students: "إدارة الطلاب",
+  groups: "المجموعات والحضور",
+  payments: "التحصيل والمدفوعات",
   archive: "أرشيف الدروس",
   automation: "الأتمتة المجدولة",
   reports: "التقارير",
@@ -242,6 +246,27 @@ function Workspace() {
                   hours: workspace.dashboard.metrics.teachers,
                 }} />
                 <StudentsTable data={workspace.students} onRefresh={refreshWorkspace} />
+              </div>
+            )}
+
+
+            {/* ====== المجموعات والحضور ====== */}
+            {active === "groups" && (
+              <div className="space-y-6 animate-fade-in-up">
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-white tracking-tight">المجموعات والحضور</h1>
+                </div>
+                <GroupsPanel students={workspace.students} teacherName={profile?.name || ""} />
+              </div>
+            )}
+
+            {/* ====== التحصيل والمدفوعات ====== */}
+            {active === "payments" && (
+              <div className="space-y-6 animate-fade-in-up">
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-white tracking-tight">التحصيل والمدفوعات</h1>
+                </div>
+                <PaymentsPanel students={workspace.students} teacherName={profile?.name || ""} />
               </div>
             )}
 

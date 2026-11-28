@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Camera, ImagePlus, Mail, MessageCircle, Phone, Save, ShieldCheck, UserRound } from "lucide-react";
 import { useTeacher } from "@/lib/teacherContext";
-import { saveSetting, uploadTeacherImage } from "@/lib/api";
+import { saveSetting, uploadTeacherImage, updateProfile as updateProfileRemote } from "@/lib/api";
 
 export default function TeacherProfilePanel() {
   const { session, profile, updateProfile } = useTeacher();
@@ -30,6 +30,8 @@ export default function TeacherProfilePanel() {
     setSaving(true);
     try {
       await saveSetting("profile", { name: form.name, organization: form.organization, whatsapp: form.whatsapp, contact: form.contact, picture: form.picture, logo: form.logo });
+      // تحديث سجل المعلم نفسه (platform_teachers) مش مجرد إعداد محلي
+      await updateProfileRemote({ name: form.name, organization: form.organization, whatsapp: form.whatsapp, contact: form.contact });
       updateProfile(form);
       setSaved(true);
       setTimeout(() => setSaved(false), 2200);

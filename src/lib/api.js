@@ -185,3 +185,26 @@ export async function generateWithAI(tool, params) {
     return { data: null, provider: "none", fallback: "local", reason: error.message };
   }
 }
+
+// ===== المجموعات والحضور والتحصيل =====
+export async function listGroups() { return apiRequest("/api/groups"); }
+export async function createGroup(payload) { return apiRequest("/api/groups", { method: "POST", body: JSON.stringify(payload) }); }
+export async function updateGroup(id, payload) { return apiRequest(`/api/groups/${id}`, { method: "PATCH", body: JSON.stringify(payload) }); }
+export async function archiveGroup(id) { return apiRequest(`/api/groups/${id}`, { method: "DELETE" }); }
+export async function listGroupStudents(id) { return apiRequest(`/api/groups/${id}/students`); }
+export async function enrollStudents(id, studentIds) { return apiRequest(`/api/groups/${id}/students`, { method: "POST", body: JSON.stringify({ student_ids: studentIds }) }); }
+export async function removeGroupStudent(id, studentId) { return apiRequest(`/api/groups/${id}/students/${studentId}`, { method: "DELETE" }); }
+export async function getAttendance(groupId, date) { return apiRequest(`/api/attendance?group_id=${encodeURIComponent(groupId)}&date=${encodeURIComponent(date)}`); }
+export async function saveAttendance(payload) { return apiRequest("/api/attendance", { method: "POST", body: JSON.stringify(payload) }); }
+export async function attendanceSummary(groupId) { return apiRequest(`/api/attendance/summary${groupId ? `?group_id=${encodeURIComponent(groupId)}` : ""}`); }
+export async function listPayments(period) { return apiRequest(`/api/payments?period=${encodeURIComponent(period)}`); }
+export async function createPayment(payload) { return apiRequest("/api/payments", { method: "POST", body: JSON.stringify(payload) }); }
+export async function updatePayment(id, payload) { return apiRequest(`/api/payments/${id}`, { method: "PATCH", body: JSON.stringify(payload) }); }
+export async function deletePayment(id) { return apiRequest(`/api/payments/${id}`, { method: "DELETE" }); }
+export async function listQuestions(params = {}) {
+  const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value)).toString();
+  return apiRequest(`/api/question-bank${query ? `?${query}` : ""}`);
+}
+export async function saveQuestions(items) { return apiRequest("/api/question-bank", { method: "POST", body: JSON.stringify(items) }); }
+export async function deleteQuestion(id) { return apiRequest(`/api/question-bank/${id}`, { method: "DELETE" }); }
+export async function updateProfile(payload) { return apiRequest("/api/profile", { method: "PATCH", body: JSON.stringify(payload) }); }

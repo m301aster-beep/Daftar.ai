@@ -161,8 +161,8 @@ export default function TeacherTools({ onOpen, language = "ar", activeTool }) {
 
       {activeTool && (
         <div className="flex flex-col gap-4 rounded-2xl border border-sky-400/20 bg-sky-500/5 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3"><div className={`flex h-11 w-11 items-center justify-center rounded-xl border ${colorClasses[selected.color]}`}><selected.icon className="h-5 w-5" /></div><div><p className="text-sm font-bold text-white">{isEnglish ? selected.titleEn : selected.title}</p><p className="mt-1 text-xs text-slate-400">{isEnglish ? "Ready to open in the connected workspace." : "الأداة جاهزة — اختر فتحها للانتقال إلى القسم المناسب."}</p></div></div>
-          <button onClick={() => onOpen?.(selected)} className="flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-sky-400">فتح الأداة <span>←</span></button>
+          <div className="flex items-center gap-3"><div className={`flex h-11 w-11 items-center justify-center rounded-xl border ${colorClasses[selected.color]}`}><selected.icon className="h-5 w-5" /></div><div><p className="text-sm font-bold text-white">{isEnglish ? selected.titleEn : selected.title}</p><p className="mt-1 text-xs text-slate-400">{selected.action === "جديد" ? "قيد التطوير — هتكون متاحة في تحديث قريب." : (isEnglish ? "Open it in the connected workspace." : "الأداة شغالة — افتحها للانتقال للقسم المناسب.")}</p></div></div>
+          {selected.action !== "جديد" && <button onClick={() => onOpen?.(selected)} className="flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-sky-400">فتح الأداة <span>←</span></button>}
         </div>
       )}
 
@@ -172,8 +172,10 @@ export default function TeacherTools({ onOpen, language = "ar", activeTool }) {
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
             {group.tools.map((tool) => {
               const [id, title, titleEn, desc, Icon, color, action] = tool;
-              return <button key={id} onClick={() => onOpen?.({ id, title, titleEn, desc, icon: Icon, color, action, group: group.title })} className="group rounded-2xl border border-white/5 bg-ink-800/55 p-4 text-right transition hover:-translate-y-0.5 hover:border-sky-400/25 hover:bg-ink-800/80">
-                <div className="mb-3 flex items-center justify-between"><div className={`flex h-10 w-10 items-center justify-center rounded-xl border ${colorClasses[color]}`}><Icon className="h-5 w-5" /></div><span className="rounded-full bg-white/5 px-2 py-1 text-[9px] text-slate-500">{action}</span></div>
+              // الأدوات غير المبنية بعد تظهر "قريبًا" ومش بتفتح حاجة — مفيش وعود فاضية
+              const available = action !== "جديد";
+              return <button key={id} disabled={!available} onClick={() => available && onOpen?.({ id, title, titleEn, desc, icon: Icon, color, action, group: group.title })} className={["group rounded-2xl border p-4 text-right transition", available ? "border-white/5 bg-ink-800/55 hover:-translate-y-0.5 hover:border-sky-400/25 hover:bg-ink-800/80" : "cursor-not-allowed border-white/5 bg-ink-800/25 opacity-60"].join(" ")}>
+                <div className="mb-3 flex items-center justify-between"><div className={`flex h-10 w-10 items-center justify-center rounded-xl border ${colorClasses[color]}`}><Icon className="h-5 w-5" /></div><span className={["rounded-full px-2 py-1 text-[9px]", available ? "bg-sky-500/15 text-sky-300" : "bg-white/5 text-slate-500"].join(" ")}>{available ? action : "قريبًا"}</span></div>
                 <h4 className="text-sm font-bold text-white">{isEnglish ? titleEn : title}</h4>
                 <p className="mt-1 text-[11px] leading-6 text-slate-400">{desc}</p>
               </button>;
