@@ -159,7 +159,11 @@ export function printQuestionsPaper({ questions = [], title = "ورقة أسئل
     ${mcqs.map((q, index) => `<div class="q"><div class="stem">${index + 1}) ${esc(q.stem || q.question || "")}</div>
       <div class="opts">${(q.options || []).map((option, optionIndex) => `<div>(${letters[optionIndex] || optionIndex + 1}) ${esc(option)}</div>`).join("")}</div></div>`).join("")}
     <div class="answers"><h2>نموذج الإجابة</h2>
-      ${mcqs.map((q, index) => `<div class="item">${index + 1}) (${letters[q.correctIndex] || "?"}) ${esc((q.options || [])[q.correctIndex] || q.modelAnswer || "")}</div>`).join("")}
+      ${mcqs.map((q, index) => {
+        const hasOptions = Array.isArray(q.options) && q.options.length > 0;
+        const answer = hasOptions ? `(${letters[q.correctIndex] || "?"}) ${esc(q.options[q.correctIndex] || "")}` : esc(q.modelAnswer || "إجابة نموذجية حسب معايير التصحيح.");
+        return `<div class="item">${index + 1}) ${answer}</div>`;
+      }).join("")}
     </div>
   </div>`;
   return openPrint(title, body);
