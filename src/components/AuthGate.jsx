@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { apiConfig, clearSession, decodeGoogleCredential, getSession, saveSession, signInWithFirebase, signInWithGoogle } from "@/lib/api";
 import { TeacherContext } from "@/lib/teacherContext";
 import { firebaseReady, logoutFromFirebase, signInWithFirebaseGoogle } from "@/lib/firebase";
+import LandingPage from "@/components/LandingPage";
 
 function GoogleButton({ onCredential }) {
   useEffect(() => {
@@ -27,6 +28,8 @@ function GoogleButton({ onCredential }) {
 
 export default function AuthGate({ children }) {
   const [session, setSession] = useState(getSession);
+  // الصفحة التعريفية العامة أول ما حد يفتح المنصة من غير تسجيل دخول
+  const [showLogin, setShowLogin] = useState(() => typeof window !== "undefined" && /(?:\?|&)login=1/.test(window.location.search));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [identity, setIdentity] = useState({ organization: "الكونية", appName: "Daftar AI", teacherName: "", whatsapp: "", contact: "" });
@@ -90,6 +93,10 @@ export default function AuthGate({ children }) {
       setSession(next);
     };
     return <TeacherContext.Provider value={{ session, profile: session.user, updateProfile, logout }}>{children}</TeacherContext.Provider>;
+  }
+
+  if (!showLogin) {
+    return <LandingPage onLogin={() => setShowLogin(true)} />;
   }
 
   return (
