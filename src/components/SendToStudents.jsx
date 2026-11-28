@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { X, Send, Loader2, Copy, Check, Download, Users, MessageCircle, AlertTriangle } from "lucide-react";
 import { listGroups, listGroupStudents, listStudents } from "@/lib/api";
 import { buildPaperPdf, sharePdf, savePdf } from "@/lib/pdf";
@@ -15,6 +16,13 @@ function normalizePhone(raw) {
   if (digits.startsWith("0")) return `20${digits.slice(1)}`;
   if (digits.length === 10 && digits.startsWith("1")) return `20${digits}`;
   return digits;
+}
+
+// الـ API بيرجّع { data: [...] } في معظم المسارات، وبيرجّع مصفوفة في بعضها
+function asList(response) {
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.data)) return response.data;
+  return [];
 }
 
 function openExternal(url) {
@@ -64,7 +72,7 @@ export default function SendToStudents({ open, onClose, result, teacherName = ""
     (async () => {
       try {
         const list = await listGroups();
-        if (alive) setGroups(list || []);
+        if (alive) setGroups(asList(list));
       } catch {
         if (alive) setGroups([]);
       }
@@ -83,7 +91,7 @@ export default function SendToStudents({ open, onClose, result, teacherName = ""
     (async () => {
       try {
         const list = groupId ? await listGroupStudents(groupId) : await listStudents();
-        if (alive) setStudents(list || []);
+        if (alive) setStudents(asList(list));
       } catch (err) {
         if (alive) {
           setStudents([]);
@@ -158,7 +166,7 @@ export default function SendToStudents({ open, onClose, result, teacherName = ""
     }
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4" onClick={onClose}>
       <div
         className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-ink-850 border border-white/10 shadow-card"
@@ -289,6 +297,7 @@ export default function SendToStudents({ open, onClose, result, teacherName = ""
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
