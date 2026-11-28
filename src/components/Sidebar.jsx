@@ -3,7 +3,7 @@ import { BarChart3, BookOpen, BrainCircuit, FolderOpen, GraduationCap, Languages
 import { navItems } from "@/data/mockData";
 import { getLanguage, setLanguage, translations, getTheme, setTheme } from "@/lib/i18n";
 
-const icons = { LayoutDashboard, Sparkles, Users, FolderOpen, Workflow, UserRound, BookOpen, BrainCircuit, BarChart3, Settings };
+const icons = { LayoutDashboard, Sparkles, Users, FolderOpen, Workflow, UserRound, BookOpen, BrainCircuit, BarChart3, Settings, GraduationCap };
 
 export default function Sidebar({ active, onSelect, onLogout, isOpen, onClose, profile }) {
   const [language, setCurrentLanguage] = useState(getLanguage);
