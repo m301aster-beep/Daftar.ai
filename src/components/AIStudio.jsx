@@ -211,7 +211,9 @@ export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSee
 
   const handlePrint = () => {
     if (!result) return;
-    printPaper({ result, teacherName: profileName, schoolName: schoolName });
+    const opened = printPaper({ result, teacherName: profileName, schoolName: schoolName });
+    // داخل تطبيق أندرويد نافذة الطباعة ممنوعة، فننزّل PDF بدل ما الزرار يبقى من غير فايدة
+    if (!opened) handleDownloadPdf();
   };
 
   // تحميل الدرس/الاختبار كملف PDF حقيقي (بيدعم تطبيق أندرويد والمتصفح)
