@@ -454,13 +454,7 @@ function Select({ value, onChange, options }) {
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full rounded-xl bg-ink-900/70 border border-white/5 focus:border-sky-400/40 focus:ring-2 focus:ring-sky-400/10 px-4 py-2.5 text-sm text-slate-100 transition outline-none appearance-none cursor-pointer"
-      style={{
-        backgroundImage:
-          "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2394a3b8' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
-        backgroundRepeat: "no-repeat",
-        backgroundPosition: "left 0.9rem center",
-      }}
+      className="w-full cursor-pointer rounded-xl bg-ink-900/70 border border-white/5 focus:border-sky-400/40 focus:ring-2 focus:ring-sky-400/10 px-4 py-2.5 text-sm text-slate-100 transition outline-none"
     >
       {options.map((o) => (
         <option key={o} value={o} className="bg-ink-850 text-slate-100">
