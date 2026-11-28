@@ -58,7 +58,7 @@ export default function SendToStudents({ open, onClose, result, teacherName = ""
       `📘 ${title}`,
       [meta.subject, meta.grade].filter(Boolean).join(" — "),
       "",
-      "الملف مرفق مع الرسالة (PDF).",
+      "بالتوفيق 🌟",
     ];
     setMessage(intro.filter((line, index, all) => !(line === "" && all[index - 1] === "")).join("\n"));
     setNote("");
@@ -214,7 +214,7 @@ export default function SendToStudents({ open, onClose, result, teacherName = ""
             <textarea
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              rows={5}
+              rows={7}
               className="w-full rounded-xl bg-ink-900/70 border border-white/5 focus:border-brand-400/40 focus:ring-2 focus:ring-brand-400/10 px-4 py-3 text-sm text-slate-100 outline-none resize-y"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
