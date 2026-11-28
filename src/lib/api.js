@@ -163,3 +163,25 @@ export function decodeGoogleCredential(credential) {
     return null;
   }
 }
+
+export async function getAIStatus() {
+  try {
+    return await apiRequest("/api/ai/status", { timeoutMs: 15000 });
+  } catch {
+    return { configured: false, provider: "xai" };
+  }
+}
+
+// توليد حقيقي عبر xAI (Grok). لو المفتاح غير مضبوط على السيرفر
+// ترجع data = null و fallback = "local" فيستخدم الاستوديو المحرك المحلي.
+export async function generateWithAI(tool, params) {
+  try {
+    return await apiRequest("/api/ai/generate", {
+      method: "POST",
+      body: JSON.stringify({ tool, params }),
+      timeoutMs: 120000,
+    });
+  } catch (error) {
+    return { data: null, provider: "none", fallback: "local", reason: error.message };
+  }
+}
