@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
-import { BarChart3, BookOpen, BrainCircuit, FolderOpen, GraduationCap, Languages, LayoutDashboard, LogOut, Moon, Settings, Sparkles, Sun, UserRound, Users, UsersRound, Wallet, FolderKanban, Workflow, X } from "lucide-react";
+import { BarChart3, BookOpen, BrainCircuit, FolderOpen, Gamepad2, GraduationCap, Languages, LayoutDashboard, LogOut, Moon, Settings, Sparkles, Sun, UserRound, Users, UsersRound, Wallet, FolderKanban, Workflow, X } from "lucide-react";
 import { navItems } from "@/data/mockData";
 import { getLanguage, setLanguage, translations, getTheme, setTheme } from "@/lib/i18n";
 
 // ترتيب الأيقونات في مجموعات واضحة بدل قائمة واحدة طويلة
 const navGroups = [
   { label: "مساحة العمل", ids: ["dashboard", "generator", "students"] },
-  { label: "المتابعة اليومية", ids: ["groups", "payments", "questions", "reports", "archive"] },
+  { label: "المتابعة اليومية", ids: ["groups", "payments", "questions", "games", "reports", "archive"] },
   { label: "الإدارة", ids: ["tools", "automation", "settings"] },
 ];
 
-const icons = { LayoutDashboard, Sparkles, Users, UsersRound, Wallet, FolderKanban, FolderOpen, Workflow, UserRound, BookOpen, BrainCircuit, BarChart3, Settings, GraduationCap };
+const icons = { LayoutDashboard, Sparkles, Users, UsersRound, Wallet, FolderKanban, FolderOpen, Workflow, UserRound, BookOpen, BrainCircuit, BarChart3, Settings, GraduationCap, Gamepad2 };
 
 export default function Sidebar({ active, onSelect, onLogout, isOpen, onClose, profile }) {
   const [language, setCurrentLanguage] = useState(getLanguage);

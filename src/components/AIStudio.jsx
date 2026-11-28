@@ -14,7 +14,7 @@ import {
   BookOpen,
   ClipboardList,
   Send,
-  MessageCircle,
+  Gamepad2,
 } from "lucide-react";
 import {
   generateContent,
@@ -26,7 +26,7 @@ import {
 import GeneratedResult from "@/components/GeneratedResult";
 import { createContent, generateWithAI, saveQuestions } from "@/lib/api";
 import { useTeacher } from "@/lib/teacherContext";
-import { printPaper } from "@/lib/paper";
+import { printPaper, resultText } from "@/lib/paper";
 import { buildPaperPdf, savePdf } from "@/lib/pdf";
 import SendToStudents from "@/components/SendToStudents";
 
@@ -61,7 +61,7 @@ const purposes = ["تدريبات حصصية", "واجب منزلي", "تقوي�
  * الاستوديو الذكي: نموذج توليد محتوى تعليمي وفق المنهج المصري.
  * يختار المعلم الأداة، ثم يملأ بيانات الدرس فيولّد المحرك المخرج.
  */
-export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSeed, onSaved }) {
+export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSeed, onSaved, onMakeGame }) {
   const { profile } = useTeacher();
   const profileName = profile?.name || "";
   const schoolName = profile?.organization || "";
@@ -477,6 +477,22 @@ export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSee
                   >
                     <Send className="w-4 h-4 text-brand-400" />
                     إرسال للطلبة
+                  </button>
+                  <button
+                    onClick={() =>
+                      onMakeGame?.({
+                        title: result.meta?.title || "",
+                        subject: result.meta?.subject || form.subject,
+                        grade: result.meta?.grade || form.grade,
+                        topic: result.meta?.topic || form.topic,
+                        context: resultText(result).slice(0, 4000),
+                        kind: tool === "exam" ? "teams" : "truefalse",
+                      })
+                    }
+                    className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-ink-800 border border-white/10 text-slate-200 text-sm font-bold hover:bg-ink-750 transition sm:col-span-2"
+                  >
+                    <Gamepad2 className="w-4 h-4 text-amber-300" />
+                    حوّل {tool === "lesson" ? "الدرس" : tool === "exam" ? "الاختبار" : "ورقة العمل"} للعبة
                   </button>
                 </div>
                 {pdfNote && <p className="mt-2 text-[11px] text-slate-400">{pdfNote}</p>}

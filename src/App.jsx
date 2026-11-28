@@ -19,6 +19,8 @@ import ReportsPanel from "@/components/ReportsPanel";
 import GroupsPanel from "@/components/GroupsPanel";
 import PaymentsPanel from "@/components/PaymentsPanel";
 import QuestionBankPanel from "@/components/QuestionBankPanel";
+import GamesPanel from "@/components/GamesPanel";
+import PublicGame from "@/components/PublicGame";
 
 // عناوين الأقسام
 const titles = {
@@ -27,6 +29,7 @@ const titles = {
   tools: "أدوات المدرس",
   students: "إدارة الطلاب",
   groups: "المجموعات والحضور",
+  games: "الألعاب التعليمية",
   payments: "التحصيل والمدفوعات",
   questions: "بنك الأسئلة",
   archive: "أرشيف الدروس",
@@ -47,6 +50,7 @@ function Workspace() {
   const [seedTopic, setSeedTopic] = useState("");
   // مفتاح لإجبار الاستوديو على إعادة التهيئة عند تبديل الأداة
   const [studioKey, setStudioKey] = useState(0);
+  const [gameSeed, setGameSeed] = useState(null);
   const [language, setLanguage] = useState(getLanguage);
   const [theme, setTheme] = useState(getTheme);
   const [workspace, setWorkspace] = useState({ dashboard: null, students: [], content: [] });
@@ -222,6 +226,10 @@ function Workspace() {
                   seedTopic={seedTopic}
                   onConsumeSeed={() => setSeedTopic("")}
                   onSaved={refreshWorkspace}
+                  onMakeGame={(payload) => {
+                    setGameSeed(payload);
+                    setActive("games");
+                  }}
                 />
               </div>
             )}
@@ -316,6 +324,12 @@ function Workspace() {
               </div>
             )}
 
+            {active === "games" && (
+              <div className="animate-fade-in-up">
+                <GamesPanel seed={gameSeed} onConsumeSeed={() => setGameSeed(null)} />
+              </div>
+            )}
+
             {active === "reports" && (
               <div className="space-y-6 animate-fade-in-up">
                 <div>
@@ -336,5 +350,8 @@ function Workspace() {
 }
 
 export default function App() {
+  // رابط لعبة الطالب: https://daftar-ai.pages.dev/?play=CODE — يشتغل بدون تسجيل دخول
+  const playCode = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("play") : null;
+  if (playCode) return <PublicGame code={playCode} />;
   return <AuthGate><Workspace /></AuthGate>;
 }

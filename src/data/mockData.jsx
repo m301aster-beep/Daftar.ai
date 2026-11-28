@@ -8,6 +8,7 @@ export const navItems = [
   { id: "groups", label: "المجموعات", icon: "UsersRound" },
   { id: "payments", label: "التحصيل", icon: "Wallet" },
   { id: "questions", label: "بنك الأسئلة", icon: "FolderKanban" },
+  { id: "games", label: "الألعاب", icon: "Gamepad2" },
   { id: "archive", label: "المحفوظات", icon: "FolderOpen" },
   { id: "automation", label: "الأتمتة", icon: "Workflow" },
   { id: "reports", label: "التقارير", icon: "BarChart3" },

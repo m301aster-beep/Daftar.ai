@@ -207,4 +207,22 @@ export async function listQuestions(params = {}) {
 }
 export async function saveQuestions(items) { return apiRequest("/api/question-bank", { method: "POST", body: JSON.stringify(items) }); }
 export async function deleteQuestion(id) { return apiRequest(`/api/question-bank/${id}`, { method: "DELETE" }); }
+/* ===================== الألعاب التعليمية ===================== */
+
+export async function listGames() { return apiRequest("/api/games"); }
+
+export async function createGame(payload) { return apiRequest("/api/games", { method: "POST", body: JSON.stringify(payload) }); }
+
+export async function deleteGame(id) { return apiRequest(`/api/games/${encodeURIComponent(id)}`, { method: "DELETE" }); }
+
+export async function generateGame(params) { return apiRequest("/api/ai/generate", { method: "POST", body: JSON.stringify({ tool: "game", params }) }); }
+
+// فتح لعبة بكودها من غير تسجيل دخول (لطلبة الفصل)
+export async function getGameByCode(code) {
+  const response = await fetch(`${API_URL}/api/play/${encodeURIComponent(String(code).trim().toUpperCase())}`);
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.error || "اللعبة غير موجودة أو اتشالت");
+  return body.data;
+}
+
 export async function updateProfile(payload) { return apiRequest("/api/profile", { method: "PATCH", body: JSON.stringify(payload) }); }
