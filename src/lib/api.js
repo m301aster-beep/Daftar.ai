@@ -41,7 +41,7 @@ export async function apiRequest(path, options = {}) {
     if (!response.ok) throw new Error(body.error || "تعذر الاتصال بالخادم");
     return body;
   } catch (error) {
-    if (error?.name === "AbortError") throw new Error("انتهت مهلة التسجيل. تحقق من اتصال الخادم وحاول مرة أخرى.");
+    if (error?.name === "AbortError") throw new Error("انتهت مهلة الاتصال. تحقق من اتصال الخادم وحاول مرة أخرى.");
     throw error;
   } finally {
     window.clearTimeout(timeout);
@@ -80,6 +80,71 @@ export async function uploadTeacherImage(file, kind = "image") {
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error || "تعذر رفع الصورة");
   return body.url;
+}
+
+/* ===================== الطلاب ===================== */
+
+export async function listStudents() {
+  const response = await apiRequest("/api/students");
+  return response.data || [];
+}
+
+export async function createStudent(student) {
+  const response = await apiRequest("/api/students", { method: "POST", body: JSON.stringify(student) });
+  return response.data;
+}
+
+export async function updateStudent(id, changes) {
+  const response = await apiRequest(`/api/students/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(changes) });
+  return response.data;
+}
+
+export async function archiveStudent(id) {
+  return apiRequest(`/api/students/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+/* ===================== المحتوى ===================== */
+
+export async function listContent() {
+  const response = await apiRequest("/api/content");
+  return response.data || [];
+}
+
+export async function createContent(payload) {
+  const response = await apiRequest("/api/content", { method: "POST", body: JSON.stringify(payload) });
+  return response.data;
+}
+
+export async function updateContent(id, changes) {
+  const response = await apiRequest(`/api/content/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(changes) });
+  return response.data;
+}
+
+/* ===================== الإعدادات ===================== */
+
+export async function loadSettings() {
+  const response = await apiRequest("/api/settings");
+  const map = {};
+  (response.data || []).forEach((row) => {
+    map[row.key] = row.value;
+  });
+  return map;
+}
+
+export async function saveSetting(key, value) {
+  const response = await apiRequest("/api/settings", { method: "POST", body: JSON.stringify({ key, value }) });
+  return response.data;
+}
+
+/* ===================== تجميع بيانات مساحة العمل ===================== */
+
+export async function loadWorkspace() {
+  const [dashboard, students, content] = await Promise.all([
+    apiRequest("/api/dashboard"),
+    apiRequest("/api/students"),
+    apiRequest("/api/content"),
+  ]);
+  return { dashboard, students: students.data || [], content: content.data || [] };
 }
 
 export async function loadTeacherData() {

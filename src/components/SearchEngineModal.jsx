@@ -10,7 +10,22 @@ import {
   CornerDownLeft,
   Clock,
 } from "lucide-react";
-import { archiveItems } from "@/data/mockData";
+
+const kindLabels = { exam: "اختبار", lesson: "درس", worksheet: "ورقة عمل", resource: "ملف", announcement: "إعلان" };
+const kindIcons = { exam: "ClipboardList", lesson: "BookOpen", worksheet: "FileText", resource: "Folder", announcement: "BarChart3" };
+
+function metaOf(item) {
+  try {
+    return JSON.parse(item.body || "{}").meta || {};
+  } catch {
+    return {};
+  }
+}
+
+const formatWhen = (value) => {
+  const date = new Date(value || 0);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("ar-EG", { dateStyle: "medium" });
+};
 
 const iconMap = {
   BookOpen,
@@ -33,7 +48,7 @@ const typeStyles = {
  * نافذة البحث المنبثقة (Command Palette) للبحث في الأرشيف.
  * تُفتح من Navbar، وتدعم الإغلاق بمفتاح Escape.
  */
-export default function SearchEngineModal({ isOpen, onClose }) {
+export default function SearchEngineModal({ isOpen, onClose, items = [], onSelect }) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef(null);
@@ -56,17 +71,35 @@ export default function SearchEngineModal({ isOpen, onClose }) {
     return () => window.removeEventListener("keydown", handler);
   }, [isOpen, onClose]);
 
+  // عناصر الأرشيف الحقيقية القادمة من /api/content
+  const entries = useMemo(
+    () =>
+      items.map((item) => {
+        const meta = metaOf(item);
+        return {
+          id: item.id,
+          raw: item,
+          title: item.title,
+          type: kindLabels[item.kind] || item.kind,
+          icon: kindIcons[item.kind] || "FileText",
+          subject: [meta.subject, meta.grade].filter(Boolean).join(" · ") || (item.status === "published" ? "منشور" : "مسودة"),
+          date: formatWhen(item.updated_at),
+        };
+      }),
+    [items]
+  );
+
   // تصفية النتائج حسب البحث
   const results = useMemo(() => {
-    if (!query.trim()) return archiveItems;
+    if (!query.trim()) return entries.slice(0, 8);
     const q = query.trim().toLowerCase();
-    return archiveItems.filter(
+    return entries.filter(
       (item) =>
         item.title.toLowerCase().includes(q) ||
         item.subject.toLowerCase().includes(q) ||
         item.type.toLowerCase().includes(q)
     );
-  }, [query]);
+  }, [entries, query]);
 
   // التنقل بالأسهم
   useEffect(() => {
@@ -130,7 +163,7 @@ export default function SearchEngineModal({ isOpen, onClose }) {
             ) : (
               <>
                 <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                  {query.trim() ? "نتائج البحث" : "عمليات بحث أخيرة"}
+                  {query.trim() ? "نتائج البحث" : "أحدث المحفوظات"}
                 </p>
                 {results.map((item, i) => {
                   const Icon = iconMap[item.icon] || FileText;
@@ -139,6 +172,10 @@ export default function SearchEngineModal({ isOpen, onClose }) {
                     <button
                       key={item.id}
                       onMouseEnter={() => setActiveIndex(i)}
+                      onClick={() => {
+                        onSelect?.(item.raw);
+                        onClose();
+                      }}
                       className={[
                         "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-right transition",
                         isActive ? "bg-sky-500/10" : "hover:bg-white/5",

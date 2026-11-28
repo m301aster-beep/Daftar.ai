@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Sidebar from "@/components/Sidebar";
 import Navbar from "@/components/Navbar";
 import DashboardStats from "@/components/DashboardStats";
@@ -12,8 +12,10 @@ import { Sparkles, ArrowLeft, GraduationCap } from "lucide-react";
 import { getLanguage, translations, getTheme } from "@/lib/i18n";
 import AuthGate from "@/components/AuthGate";
 import { useTeacher } from "@/lib/teacherContext";
-import { loadTeacherData } from "@/lib/api";
+import { loadWorkspace } from "@/lib/api";
 import TeacherProfilePanel from "@/components/TeacherProfilePanel";
+import ContentLibrary from "@/components/ContentLibrary";
+import ReportsPanel from "@/components/ReportsPanel";
 
 // عناوين الأقسام
 const titles = {
@@ -41,7 +43,8 @@ function Workspace() {
   const [studioKey, setStudioKey] = useState(0);
   const [language, setLanguage] = useState(getLanguage);
   const [theme, setTheme] = useState(getTheme);
-  const [remoteData, setRemoteData] = useState({ dashboard: null, students: [] });
+  const [workspace, setWorkspace] = useState({ dashboard: null, students: [], content: [] });
+  const [workspaceError, setWorkspaceError] = useState("");
   const pageTitles = translations[language].titles;
 
   // اختصار لوحة المفاتيح لفتح البحث (Cmd/Ctrl + K)
@@ -70,11 +73,19 @@ function Workspace() {
     };
   }, [language, theme]);
 
-  useEffect(() => {
-    loadTeacherData().then(setRemoteData).catch(() => {
-      // تبقى بيانات المعاينة متاحة إلى أن يكتمل إعداد مصادقة Google والـ API.
-    });
+  const refreshWorkspace = useCallback(async () => {
+    try {
+      const next = await loadWorkspace();
+      setWorkspace(next);
+      setWorkspaceError("");
+    } catch (error) {
+      setWorkspaceError(error.message || "تعذر تحميل بيانات مساحة العمل");
+    }
   }, []);
+
+  useEffect(() => {
+    refreshWorkspace();
+  }, [refreshWorkspace]);
 
   // عند اختيار أداة من بطاقات الوصول السريع
   const handlePickTool = (action) => {
@@ -124,6 +135,11 @@ function Workspace() {
           onLogout={logout}
         />
 
+        {workspaceError && (
+          <div className="px-4 sm:px-6 py-2 text-[11px] text-amber-200 bg-amber-400/10 border-b border-amber-400/20">
+            {workspaceError} — قد تكون الجلسة منتهية، أعد تسجيل الدخول.
+          </div>
+        )}
         <main className="flex-1 overflow-y-auto">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
             {/* ====== لوحة التحكم ====== */}
@@ -141,11 +157,11 @@ function Workspace() {
                   </h1>
                 </div>
 
-                <DashboardStats remoteStats={remoteData.dashboard?.metrics && {
-                  students: remoteData.dashboard.metrics.students,
-                  quizzes: remoteData.dashboard.metrics.published,
-                  lessons: remoteData.dashboard.metrics.content,
-                  hours: remoteData.dashboard.metrics.teachers,
+                <DashboardStats remoteStats={workspace.dashboard?.metrics && {
+                  students: workspace.dashboard.metrics.students,
+                  quizzes: workspace.dashboard.metrics.published,
+                  lessons: workspace.dashboard.metrics.content,
+                  hours: workspace.dashboard.metrics.teachers,
                 }} />
 
                 <QuickActions onPick={handlePickTool} />
@@ -158,14 +174,15 @@ function Workspace() {
                       preset={preset}
                       seedTopic={seedTopic}
                       onConsumeSeed={() => setSeedTopic("")}
+                      onSaved={refreshWorkspace}
                     />
                   </div>
                   <div className="lg:col-span-1">
-                    <AutomationPanel />
+                    <AutomationPanel items={workspace.content} onRefresh={refreshWorkspace} />
                   </div>
                 </div>
 
-                <StudentsTable data={remoteData.students} />
+                <StudentsTable data={workspace.students} onRefresh={refreshWorkspace} />
 
                 <div className="flex items-center justify-between pt-2 pb-4 text-[11px] text-slate-600">
                   <span>© 2026 TeacherAI Hub — مُصمَّم للمعلم في مصر والعالم العربي</span>
@@ -198,6 +215,7 @@ function Workspace() {
                   preset={preset}
                   seedTopic={seedTopic}
                   onConsumeSeed={() => setSeedTopic("")}
+                  onSaved={refreshWorkspace}
                 />
               </div>
             )}
@@ -217,13 +235,13 @@ function Workspace() {
                     الطلاب
                   </h1>
                 </div>
-                <DashboardStats remoteStats={remoteData.dashboard?.metrics && {
-                  students: remoteData.dashboard.metrics.students,
-                  quizzes: remoteData.dashboard.metrics.published,
-                  lessons: remoteData.dashboard.metrics.content,
-                  hours: remoteData.dashboard.metrics.teachers,
+                <DashboardStats remoteStats={workspace.dashboard?.metrics && {
+                  students: workspace.dashboard.metrics.students,
+                  quizzes: workspace.dashboard.metrics.published,
+                  lessons: workspace.dashboard.metrics.content,
+                  hours: workspace.dashboard.metrics.teachers,
                 }} />
-                <StudentsTable data={remoteData.students} />
+                <StudentsTable data={workspace.students} onRefresh={refreshWorkspace} />
               </div>
             )}
 
@@ -235,15 +253,7 @@ function Workspace() {
                     المحفوظات
                   </h1>
                 </div>
-                <button
-                  onClick={() => setSearchOpen(true)}
-                  className="w-full flex items-center gap-3 px-5 py-4 rounded-2xl bg-ink-800/60 border border-white/5 hover:border-sky-400/30 transition text-right group"
-                >
-                  <Sparkles className="w-5 h-5 text-sky-400" />
-                  <span className="text-sm text-slate-400 group-hover:text-white transition">
-                    اضغط للبحث في الأرشيف...
-                  </span>
-                </button>
+                <ContentLibrary items={workspace.content} onRefresh={refreshWorkspace} />
               </div>
             )}
 
@@ -255,7 +265,7 @@ function Workspace() {
                     الأتمتة
                   </h1>
                 </div>
-                <AutomationPanel />
+                <AutomationPanel items={workspace.content} onRefresh={refreshWorkspace} />
               </div>
             )}
 
@@ -270,21 +280,20 @@ function Workspace() {
             )}
 
             {active === "reports" && (
-              <div className="flex flex-col items-center justify-center py-32 animate-fade-in">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-500/15 to-iris-500/15 border border-white/5 flex items-center justify-center mb-4">
-                  <Sparkles className="w-7 h-7 text-sky-400" />
+              <div className="space-y-6 animate-fade-in-up">
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-white tracking-tight">
+                    التقارير
+                  </h1>
                 </div>
-                <h2 className="text-lg font-bold text-white">{pageTitles[active]}</h2>
-                <p className="text-sm text-slate-400 mt-1.5">
-                  هذا القسم قيد التطوير — قريباً بإذن الله.
-                </p>
+                <ReportsPanel students={workspace.students} content={workspace.content} dashboard={workspace.dashboard} />
               </div>
             )}
           </div>
         </main>
       </div>
 
-      <SearchEngineModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
+      <SearchEngineModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} items={workspace.content} onSelect={() => setActive("archive")} />
     </div>
   );
 }
