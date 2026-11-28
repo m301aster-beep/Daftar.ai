@@ -1,5 +1,5 @@
-// توليد ورقة امتحان / ورقة عمل جاهزة للطباعة (PDF من المتصفح) بترويسة مصرية:
-// المدرسة/المدرس، المادة، الصف، الزمن، جدول الدرجات، الأسئلة، ثم نموذج الإجابة في صفحة منفصلة.
+// توليد ورقة امتحان / ورقة عمل / تحضير درس جاهزة للطباعة أو للتحميل PDF
+// بترويسة مصرية: المدرسة/المدرس، المادة، الصف، الزمن، جدول الدرجات، الأسئلة، ثم نموذج الإجابة.
 
 const letters = ["أ", "ب", "ج", "د"];
 
@@ -10,7 +10,7 @@ function esc(value) {
     .replaceAll(">", "&gt;");
 }
 
-const baseStyles = `
+export const baseStyles = `
   @page { size: A4; margin: 14mm 12mm; }
   body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; color: #111; direction: rtl; }
   .sheet { max-width: 780px; margin: 0 auto; }
@@ -30,6 +30,8 @@ const baseStyles = `
   .lines { border-bottom: 1px dotted #aaa; height: 22px; }
   .task { margin-bottom: 10px; font-size: 13px; page-break-inside: avoid; }
   .task .kind { font-weight: 700; }
+  ul { margin: 4px 0 10px; padding-inline-start: 20px; font-size: 13px; }
+  li { margin-bottom: 3px; }
   .foot { margin-top: 18px; text-align: center; font-size: 11px; color: #444; }
   .answers { page-break-before: always; }
   .answers .item { font-size: 12.5px; margin-bottom: 8px; }
@@ -37,10 +39,32 @@ const baseStyles = `
   .total { font-size: 13px; font-weight: 700; margin-top: 6px; }
 `;
 
+/**
+ * يحوّل قواعد CSS إلى قواعد محصورة داخل عنصر معيّن، حتى لا تتسرّب تنسيقات
+ * الورقة إلى واجهة التطبيق عند الرسم داخل الصفحة نفسها (تحميل PDF).
+ */
+export function scopeCss(css, scope) {
+  return css
+    .replace(/@page\s*\{[^}]*\}/g, "")
+    .replace(/(^|\})\s*([^{}@]+)\s*\{/g, (match, brace, selectors) => {
+      const scoped = selectors
+        .split(",")
+        .map((selector) => selector.trim())
+        .filter(Boolean)
+        .map((selector) => (selector === "body" ? scope : `${scope} ${selector}`))
+        .join(", ");
+      return `${brace}${scoped}{`;
+    });
+}
+
+function documentHtml(title, bodyHtml) {
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${baseStyles}</style></head><body>${bodyHtml}</body></html>`;
+}
+
 function openPrint(title, bodyHtml) {
   const win = window.open("", "_blank", "width=900,height=1000");
   if (!win) return false;
-  win.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${baseStyles}</style></head><body>${bodyHtml}</body></html>`);
+  win.document.write(documentHtml(title, bodyHtml));
   win.document.close();
   win.focus();
   setTimeout(() => win.print(), 350);
@@ -61,8 +85,7 @@ function header({ meta, teacherName, schoolName, duration }) {
   </div>`;
 }
 
-export function printExamPaper({ result, teacherName = "", schoolName = "", duration = "" }) {
-  if (!result) return false;
+export function examDoc({ result, teacherName = "", schoolName = "", duration = "" }) {
   const meta = result.meta || {};
   const mcqs = result.mcqs || [];
   const essays = result.essays || [];
@@ -104,11 +127,10 @@ export function printExamPaper({ result, teacherName = "", schoolName = "", dura
     <p class="foot">انتهت الأسئلة — بالتوفيق</p>
     ${answersHtml}
   </div>`;
-  return openPrint(meta.title || "ورقة امتحان", body);
+  return { title: meta.title || "ورقة امتحان", body };
 }
 
-export function printWorksheetPaper({ result, teacherName = "", schoolName = "" }) {
-  if (!result) return false;
+export function worksheetDoc({ result, teacherName = "", schoolName = "" }) {
   const meta = result.meta || {};
   const tasks = result.tasks || [];
   const body = `<div class="sheet">
@@ -121,11 +143,10 @@ export function printWorksheetPaper({ result, teacherName = "", schoolName = "" 
       ${tasks.map((task, index) => `<div class="item">${index + 1}) ${esc(task.answer || "تُصحح وفق معايير المعلم.")}</div>`).join("")}
     </div>
   </div>`;
-  return openPrint(meta.title || "ورقة عمل", body);
+  return { title: meta.title || "ورقة عمل", body };
 }
 
-export function printLessonPaper({ result, teacherName = "", schoolName = "" }) {
-  if (!result) return false;
+export function lessonDoc({ result, teacherName = "", schoolName = "" }) {
   const meta = result.meta || {};
   const sections = result.sections || {};
   const list = (items) => `<ul>${(items || []).map((item) => `<li>${esc(typeof item === "string" ? item : item.title || item.text || "")}</li>`).join("")}</ul>`;
@@ -139,14 +160,39 @@ export function printLessonPaper({ result, teacherName = "", schoolName = "" }) 
     <h2>التقويم</h2>${list(sections.assessment)}
     <p class="foot">تحضير درس — ${esc(teacherName || "")}</p>
   </div>`;
-  return openPrint(meta.title || "تحضير درس", body);
+  return { title: meta.title || "تحضير درس", body };
 }
 
-export function printPaper({ result, teacherName, schoolName, duration }) {
+/** يختار شكل الورقة المناسب حسب نوع المخرج. */
+export function paperDoc({ result, teacherName, schoolName, duration }) {
   const type = String(result?.meta?.type || "");
-  if (type.includes("اختبار")) return printExamPaper({ result, teacherName, schoolName, duration });
-  if (type.includes("تحضير")) return printLessonPaper({ result, teacherName, schoolName });
-  return printWorksheetPaper({ result, teacherName, schoolName });
+  if (type.includes("اختبار")) return examDoc({ result, teacherName, schoolName, duration });
+  if (type.includes("تحضير")) return lessonDoc({ result, teacherName, schoolName });
+  return worksheetDoc({ result, teacherName, schoolName });
+}
+
+export function printExamPaper(args) {
+  if (!args?.result) return false;
+  const doc = examDoc(args);
+  return openPrint(doc.title, doc.body);
+}
+
+export function printWorksheetPaper(args) {
+  if (!args?.result) return false;
+  const doc = worksheetDoc(args);
+  return openPrint(doc.title, doc.body);
+}
+
+export function printLessonPaper(args) {
+  if (!args?.result) return false;
+  const doc = lessonDoc(args);
+  return openPrint(doc.title, doc.body);
+}
+
+export function printPaper(args) {
+  if (!args?.result) return false;
+  const doc = paperDoc(args);
+  return openPrint(doc.title, doc.body);
 }
 
 // طباعة مجموعة أسئلة مختارة من بنك الأسئلة كورقة امتحان
@@ -157,7 +203,7 @@ export function printQuestionsPaper({ questions = [], title = "ورقة أسئل
     ${header({ meta: { title, subject, grade }, teacherName, schoolName })}
     <h2>الأسئلة</h2>
     ${mcqs.map((q, index) => `<div class="q"><div class="stem">${index + 1}) ${esc(q.stem || q.question || "")}</div>
-      <div class="opts">${(q.options || []).map((option, optionIndex) => `<div>(${letters[optionIndex] || optionIndex + 1}) ${esc(option)}</div>`).join("")}</div></div>`).join("")}
+      <div class="opts">${(q.options || []).map((option, optionIndex) => `<div>(${letters[optionIndex] || optionIndex + 1}) ${option}</div>`).join("")}</div></div>`).join("")}
     <div class="answers"><h2>نموذج الإجابة</h2>
       ${mcqs.map((q, index) => {
         const hasOptions = Array.isArray(q.options) && q.options.length > 0;
@@ -167,4 +213,39 @@ export function printQuestionsPaper({ questions = [], title = "ورقة أسئل
     </div>
   </div>`;
   return openPrint(title, body);
+}
+
+/** نص عادي للمخرج، يُستخدم في رسائل واتساب للطلبة. */
+export function resultText(result) {
+  if (!result) return "";
+  const meta = result.meta || {};
+  const lines = [meta.title || "محتوى تعليمي", [meta.subject, meta.grade].filter(Boolean).join(" — "), ""];
+  (result.mcqs || []).forEach((item, index) => {
+    lines.push(`${index + 1}) ${item.stem || item.question || ""}`);
+    (item.options || []).forEach((option, optionIndex) => lines.push(`   (${letters[optionIndex] || optionIndex + 1}) ${option}`));
+  });
+  (result.essays || []).forEach((item, index) => lines.push(`${(result.mcqs || []).length + index + 1}) ${item.stem || item.question || ""} (${Number(item.marks) || 4} درجات)`));
+  const sections = result.sections || {};
+  const addList = (title, items) => {
+    if (!items?.length) return;
+    lines.push("", title);
+    items.forEach((item, index) => lines.push(`${index + 1}) ${typeof item === "string" ? item : item.title || item.text || ""}`));
+  };
+  if (sections.hook) lines.push("", "التهيئة", sections.hook);
+  addList("نواتج التعلم", sections.objectives);
+  addList("خطوات العرض", sections.presentation);
+  if (sections.strategyNote) lines.push("", "الاستراتيجية", sections.strategyNote);
+  addList("أنشطة إثرائية", sections.enrichment);
+  addList("التقويم", sections.assessment);
+  (result.tasks || []).forEach((task, index) => lines.push(`${index + 1}) ${task.kind ? task.kind + ": " : ""}${task.text || ""}`));
+  (result.steps || []).forEach((step, index) => lines.push(`${index + 1}) ${typeof step === "string" ? step : step.title || step.text || ""}`));
+  (result.items || []).forEach((item, index) => lines.push(`${index + 1}) ${typeof item === "string" ? item : item.title || item.text || ""}`));
+  return lines.filter((line, index, all) => !(line === "" && all[index - 1] === "")).join("\n").trim();
+}
+
+/** اسم ملف آمن من عنوان المخرج. */
+export function paperFilename(result, suffix = "") {
+  const title = result?.meta?.title || "daftar-paper";
+  const safe = String(title).replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 60);
+  return `${safe}${suffix ? `-${suffix}` : ""}.pdf`;
 }

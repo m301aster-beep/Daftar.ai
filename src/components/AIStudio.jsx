@@ -13,6 +13,8 @@ import {
   FileText,
   BookOpen,
   ClipboardList,
+  Send,
+  MessageCircle,
 } from "lucide-react";
 import {
   generateContent,
@@ -25,6 +27,8 @@ import GeneratedResult from "@/components/GeneratedResult";
 import { createContent, generateWithAI, saveQuestions } from "@/lib/api";
 import { useTeacher } from "@/lib/teacherContext";
 import { printPaper } from "@/lib/paper";
+import { buildPaperPdf, savePdf } from "@/lib/pdf";
+import SendToStudents from "@/components/SendToStudents";
 
 // إعدادات كل أداة (الحقول المطلوبة + العنوان)
 const toolConfig = {
@@ -80,6 +84,9 @@ export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSee
   const [generator, setGenerator] = useState(""); // "ai" | "local"
   const [bankSaved, setBankSaved] = useState(false);
   const [bankBusy, setBankBusy] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfNote, setPdfNote] = useState("");
+  const [sendOpen, setSendOpen] = useState(false);
   const topicRef = useRef(null);
 
   const cfg = toolConfig[tool];
@@ -205,6 +212,23 @@ export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSee
   const handlePrint = () => {
     if (!result) return;
     printPaper({ result, teacherName: profileName, schoolName: schoolName });
+  };
+
+  // تحميل الدرس/الاختبار كملف PDF حقيقي (بيدعم تطبيق أندرويد والمتصفح)
+  const handleDownloadPdf = async () => {
+    if (!result || pdfBusy) return;
+    setPdfBusy(true);
+    setPdfNote("");
+    try {
+      const pdf = await buildPaperPdf({ result, teacherName: profileName, schoolName });
+      const where = await savePdf(pdf);
+      setPdfNote(where === "device" ? "الملف اتحفظ في مجلد التنزيلات ✅" : "الملف اتنزّل ✅");
+      setTimeout(() => setPdfNote(""), 4000);
+    } catch (error) {
+      setPdfNote(error.message || "تعذر إنشاء ملف PDF");
+    } finally {
+      setPdfBusy(false);
+    }
   };
 
   const handleExport = () => {
@@ -432,8 +456,44 @@ export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSee
                 {loading ? <LoadingState tool={cfg.label} /> : <GeneratedResult result={result} />}
               </div>
             </div>
+
+            {/* تحميل وإرسال للطلبة */}
+            {result && !loading && (
+              <div className="mt-3 rounded-xl bg-ink-850/60 border border-white/5 p-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    onClick={handleDownloadPdf}
+                    disabled={pdfBusy}
+                    className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-l from-brand-600 to-brand-500 text-white text-sm font-bold hover:opacity-90 transition disabled:opacity-60"
+                  >
+                    {pdfBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                    {pdfBusy ? "جارٍ تجهيز الملف..." : `تحميل ${tool === "lesson" ? "الدرس" : tool === "exam" ? "الاختبار" : "ورقة العمل"} PDF`}
+                  </button>
+                  <button
+                    onClick={() => setSendOpen(true)}
+                    className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-ink-800 border border-white/10 text-slate-200 text-sm font-bold hover:bg-ink-750 transition"
+                  >
+                    <Send className="w-4 h-4 text-brand-400" />
+                    إرسال للطلبة
+                  </button>
+                </div>
+                {pdfNote && <p className="mt-2 text-[11px] text-slate-400">{pdfNote}</p>}
+                <p className="mt-2 text-[11px] text-slate-500">
+                  الملف بيطلع بترويسة المدرسة/المدرس واسم المادة والصف وجدول الدرجات ونموذج الإجابة في آخر صفحة.
+                </p>
+              </div>
+            )}
           </div>
         )}
+
+        <SendToStudents
+          open={sendOpen && !!result}
+          onClose={() => setSendOpen(false)}
+          result={result}
+          teacherName={profileName}
+          schoolName={schoolName}
+          toolLabel={tool === "lesson" ? "تحضير الدرس" : tool === "exam" ? "الاختبار" : "ورقة العمل"}
+        />
       </div>
     </div>
   );

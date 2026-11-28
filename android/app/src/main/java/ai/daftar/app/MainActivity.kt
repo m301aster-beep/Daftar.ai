@@ -1,7 +1,17 @@
 package ai.daftar.app
 
 import android.annotation.SuppressLint
+import android.content.ContentValues
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
+import android.util.Base64
+import android.widget.Toast
+import androidx.core.content.FileProvider
+import java.io.File
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -74,6 +84,15 @@ class MainActivity : AppCompatActivity() {
         @Suppress("DEPRECATION")
         webView.settings.allowUniversalAccessFromFileURLs = true
         webView.addJavascriptInterface(AndroidAuthBridge(), "AndroidAuth")
+        webView.addJavascriptInterface(NativeFileBridge(), "DaftarNative")
+        webView.setDownloadListener { url, _, contentDisposition, mimeType, _ ->
+            try {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                startActivity(intent)
+            } catch (error: Exception) {
+                toast("تعذر تنزيل الملف")
+            }
+        }
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 return assetLoader.shouldInterceptRequest(request.url)
@@ -81,7 +100,10 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                return request.url.scheme !in setOf("https", "http", "file", "about")
+                val scheme = request.url.scheme ?: return false
+                if (scheme in setOf("https", "http", "file", "about")) return false
+                // روابط واتساب/الهاتف/البريد تُفتح في تطبيقاتها بدل ما تتبلوك
+                return openExternally(request.url)
             }
 
             override fun onReceivedError(
@@ -176,6 +198,96 @@ class MainActivity : AppCompatActivity() {
     private fun sendToReact(payload: String) {
         val quoted = JSONObject.quote(payload)
         runOnUiThread { webView.evaluateJavascript("window.__daftarNativeAuth && window.__daftarNativeAuth($quoted)", null) }
+    }
+
+    private fun toast(message: String) {
+        runOnUiThread { Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show() }
+    }
+
+    private fun openExternally(uri: Uri): Boolean {
+        return try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        } catch (error: Exception) {
+            toast("التطبيق المطلوب غير مثبت على الجهاز")
+            true
+        }
+    }
+
+    /**
+     * جسر الملفات: يسمح لواجهة الويب بحفظ ورقة الامتحان/الدرس كـ PDF على الجهاز
+     * أو مشاركتها على واتساب مع الملف مرفقًا.
+     */
+    private inner class NativeFileBridge {
+        @JavascriptInterface
+        fun saveFile(base64: String, filename: String, mime: String): String {
+            return try {
+                val bytes = Base64.decode(base64, Base64.DEFAULT)
+                val safeName = sanitize(filename)
+                val target = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val values = ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, safeName)
+                        put(MediaStore.MediaColumns.MIME_TYPE, mime.ifBlank { "application/pdf" })
+                        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    }
+                    val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    uri?.let { contentResolver.openOutputStream(it)?.use { stream -> stream.write(bytes) } }
+                    uri
+                } else {
+                    val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
+                    dir.mkdirs()
+                    val file = File(dir, safeName)
+                    file.writeBytes(bytes)
+                    null
+                }
+                toast(if (target != null) "الملف اتحفظ في التنزيلات: $safeName" else "الملف اتحفظ: $safeName")
+                "ok"
+            } catch (error: Exception) {
+                toast("تعذر حفظ الملف: ${error.message ?: ""}")
+                "error"
+            }
+        }
+
+        @JavascriptInterface
+        fun shareFile(base64: String, filename: String, mime: String, text: String): String {
+            return try {
+                val bytes = Base64.decode(base64, Base64.DEFAULT)
+                val dir = File(cacheDir, "shared").apply { mkdirs() }
+                val file = File(dir, sanitize(filename))
+                file.writeBytes(bytes)
+                val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", file)
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = mime.ifBlank { "application/pdf" }
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    if (text.isNotBlank()) putExtra(Intent.EXTRA_TEXT, text)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                runOnUiThread {
+                    try {
+                        startActivity(Intent.createChooser(intent, "إرسال للطلبة"))
+                    } catch (error: Exception) {
+                        toast("تعذر فتح قائمة المشاركة")
+                    }
+                }
+                "ok"
+            } catch (error: Exception) {
+                toast("تعذر تجهيز الملف للمشاركة: ${error.message ?: ""}")
+                "error"
+            }
+        }
+
+        @JavascriptInterface
+        fun openUrl(url: String): String {
+            return try {
+                runOnUiThread { openExternally(Uri.parse(url)) }
+                "ok"
+            } catch (error: Exception) {
+                "error"
+            }
+        }
+
+        private fun sanitize(name: String): String =
+            name.replace(Regex("[\\\\/:*?\"<>|]"), "-").ifBlank { "daftar.pdf" }
     }
 
     private inner class AndroidAuthBridge {
