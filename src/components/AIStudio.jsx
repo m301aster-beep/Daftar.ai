@@ -20,6 +20,7 @@ import {
   difficultyLevels,
 } from "@/lib/eduEngine";
 import GeneratedResult from "@/components/GeneratedResult";
+import { createContent } from "@/lib/api";
 
 // إعدادات كل أداة (الحقول المطلوبة + العنوان)
 const toolConfig = {
@@ -52,7 +53,7 @@ const purposes = ["تدريبات حصصية", "واجب منزلي", "تقوي�
  * الاستوديو الذكي: نموذج توليد محتوى تعليمي وفق المنهج المصري.
  * يختار المعلم الأداة، ثم يملأ بيانات الدرس فيولّد المحرك المخرج.
  */
-export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSeed }) {
+export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSeed, onSaved }) {
   const [tool, setTool] = useState(selectedTool || "exam");
   const [form, setForm] = useState({
     subject: "اللغة العربية",
@@ -67,6 +68,8 @@ export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSee
   const [result, setResult] = useState(null);
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const topicRef = useRef(null);
 
   const cfg = toolConfig[tool];
@@ -114,6 +117,53 @@ export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSee
     setForm((f) => ({ ...f, topic: "" }));
     setResult(null);
     topicRef.current?.focus();
+  };
+
+  const resultToText = (value) => {
+    const meta = value.meta || {};
+    const lines = [meta.title || "محتوى تعليمي", [meta.subject, meta.grade].filter(Boolean).join(" — "), ""];
+    (value.mcqs || []).forEach((item, index) => {
+      lines.push(`${index + 1}) ${item.question || ""}`);
+      (item.options || []).forEach((option, optionIndex) => lines.push(`   ${["أ", "ب", "ج", "د"][optionIndex] || optionIndex + 1}) ${option}`));
+      if (item.answer) lines.push(`   الإجابة: ${item.answer}`);
+    });
+    (value.essays || []).forEach((item, index) => lines.push(`${index + 1}) ${item.question || ""}`));
+    (value.steps || []).forEach((step, index) => lines.push(`${index + 1}) ${typeof step === "string" ? step : step.title || step.text || ""}`));
+    (value.items || []).forEach((item, index) => lines.push(`${index + 1}) ${typeof item === "string" ? item : item.title || item.text || ""}`));
+    return lines.filter((line, index, all) => !(line === "" && all[index - 1] === "")).join("\n");
+  };
+
+  const persist = async (status) => {
+    if (!result || saving) return;
+    setSaving(true);
+    setSaveError("");
+    try {
+      await createContent({
+        title: result.meta?.title || `محتوى ${cfg.label}`,
+        kind: tool === "exam" ? "exam" : tool === "lesson" ? "lesson" : "worksheet",
+        description: [result.meta?.subject, result.meta?.grade].filter(Boolean).join(" · "),
+        body: JSON.stringify(result),
+        status,
+      });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+      await onSaved?.();
+    } catch (error) {
+      setSaveError(error.message || "تعذر حفظ المحتوى");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleExport = () => {
+    if (!result) return;
+    const blob = new Blob([resultToText(result)], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${(result.meta?.title || "daftar-content").replace(/[\\/:*?"<>|]+/g, "-")}.txt`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleCopy = async () => {
@@ -308,18 +358,17 @@ export default function AIStudio({ selectedTool, preset, seedTopic, onConsumeSee
                   <div className="flex items-center gap-1">
                     <ActionBtn icon={copied ? Check : Copy} label={copied ? "نُسخ" : "نسخ"} active={copied} onClick={handleCopy} />
                     <ActionBtn
-                      icon={Save}
-                      label={saved ? "حُفظ" : "حفظ"}
+                      icon={saving ? Loader2 : Save}
+                      label={saved ? "حُفظ" : "حفظ مسودة"}
                       active={saved}
-                      onClick={() => {
-                        setSaved(true);
-                        setTimeout(() => setSaved(false), 1800);
-                      }}
+                      onClick={() => persist("draft")}
                     />
-                    <ActionBtn icon={Download} label="تصدير" onClick={() => {}} />
+                    <ActionBtn icon={Sparkles} label="نشر" onClick={() => persist("published")} />
+                    <ActionBtn icon={Download} label="تصدير" onClick={handleExport} />
                   </div>
                 )}
               </div>
+              {saveError && <p className="px-4 py-2 text-[11px] text-amber-300 bg-amber-400/10 border-b border-amber-400/20">{saveError}</p>}
               <div className="p-5 min-h-[220px] max-h-[560px] overflow-y-auto">
                 {loading ? <LoadingState tool={cfg.label} /> : <GeneratedResult result={result} />}
               </div>

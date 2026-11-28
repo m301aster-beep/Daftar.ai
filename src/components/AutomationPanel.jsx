@@ -1,33 +1,55 @@
-import { useState } from "react";
-import {
-  Send,
-  RefreshCw,
-  BellRing,
-  Plus,
-  Clock,
-  CheckCircle2,
-} from "lucide-react";
-import { automations } from "@/data/mockData";
+import { useMemo, useState } from "react";
+import { Send, RefreshCw, Clock, CalendarClock, Loader2, Undo2 } from "lucide-react";
+import { updateContent } from "@/lib/api";
 
-const iconMap = { Send, RefreshCw, BellRing };
+const formatDate = (value) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" });
+};
 
 /**
- * لوحة الأتمتة: عرض المهام المجدولة مع إمكانية تفعيل/إيقاف.
+ * الأتمتة المجدولة — نشر تلقائي حقيقي:
+ * العناصر المجدولة تُنشر بواسطة Cloudflare Cron كل 10 دقائق عند وصول موعدها.
  */
-export default function AutomationPanel() {
-  const [items, setItems] = useState(automations);
+export default function AutomationPanel({ items = [], onRefresh }) {
+  const [busyId, setBusyId] = useState("");
+  const [error, setError] = useState("");
 
-  const toggle = (id) => {
-    setItems((prev) =>
-      prev.map((it) => (it.id === id ? { ...it, enabled: !it.enabled } : it))
-    );
+  const scheduled = useMemo(
+    () =>
+      items
+        .filter((item) => item.status === "scheduled")
+        .sort((a, b) => new Date(a.scheduled_at || 0) - new Date(b.scheduled_at || 0)),
+    [items]
+  );
+
+  const change = async (item, changes) => {
+    setBusyId(item.id);
+    setError("");
+    try {
+      await updateContent(item.id, changes);
+      await onRefresh?.();
+    } catch (changeError) {
+      setError(changeError.message || "تعذر تحديث العنصر");
+    } finally {
+      setBusyId("");
+    }
   };
 
-  const activeCount = items.filter((i) => i.enabled).length;
+  const reschedule = (item) => {
+    const value = window.prompt("موعد النشر الجديد (مثال: 2026-11-30 09:00)", "");
+    if (!value) return;
+    const date = new Date(value.replace(" ", "T"));
+    if (Number.isNaN(date.getTime())) {
+      setError("صيغة التاريخ غير صحيحة");
+      return;
+    }
+    change(item, { status: "scheduled", scheduled_at: date.toISOString() });
+  };
 
   return (
     <div className="rounded-2xl bg-ink-800/50 border border-white/5 shadow-card overflow-hidden">
-      {/* رأس */}
       <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/5">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-iris-500/20 to-sky-500/20 border border-white/5 flex items-center justify-center">
@@ -36,76 +58,49 @@ export default function AutomationPanel() {
           <div>
             <h3 className="text-sm font-bold text-white">الأتمتة المجدولة</h3>
             <p className="text-[11px] text-slate-400">
-              {activeCount} مهمة نشطة من {items.length}
+              {scheduled.length ? `${scheduled.length} عنصر في انتظار النشر` : "لا يوجد نشر مجدول"}
             </p>
           </div>
         </div>
-        <button className="flex items-center gap-1.5 text-[11px] font-bold text-white px-3 py-1.5 rounded-lg bg-gradient-to-l from-iris-500 to-sky-500 hover:opacity-90 transition">
-          <Plus className="w-3.5 h-3.5" strokeWidth={2.5} />
-          مهمة جديدة
-        </button>
+        <span className="flex items-center gap-1 text-[10px] text-slate-500">
+          <Clock className="w-3 h-3" />
+          كل 10 دقائق
+        </span>
       </div>
 
-      {/* القائمة */}
+      {error && <p className="px-5 py-2 text-[11px] text-amber-300 bg-amber-400/10 border-b border-amber-400/20">{error}</p>}
+
       <div className="p-3 space-y-2">
-        {items.map((task, i) => {
-          const Icon = iconMap[task.icon] || BellRing;
-          return (
-            <div
-              key={task.id}
-              className="group flex items-center gap-3 px-3 py-3 rounded-xl bg-ink-850/40 border border-white/5 hover:border-white/10 transition animate-fade-in"
-              style={{ animationDelay: `${i * 50}ms` }}
-            >
-              <div
-                className={[
-                  "w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition",
-                  task.enabled
-                    ? "bg-iris-500/15 text-iris-400"
-                    : "bg-ink-700/50 text-slate-600",
-                ].join(" ")}
-              >
-                <Icon className="w-[18px] h-[18px]" strokeWidth={2} />
-              </div>
-
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium text-slate-100 truncate">
-                    {task.name}
-                  </p>
-                  {task.enabled && (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                  {task.desc}
-                </p>
-                <p className="flex items-center gap-1 text-[10px] text-slate-600 mt-1">
-                  <Clock className="w-3 h-3" />
-                  {task.schedule}
-                </p>
-              </div>
-
-              {/* مفتاح التبديل */}
-              <button
-                onClick={() => toggle(task.id)}
-                className={[
-                  "relative w-10 h-6 rounded-full transition shrink-0",
-                  task.enabled
-                    ? "bg-gradient-to-l from-sky-500 to-iris-500"
-                    : "bg-ink-700",
-                ].join(" ")}
-                aria-label={task.enabled ? "إيقاف" : "تفعيل"}
-              >
-                <span
-                  className={[
-                    "absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all",
-                    task.enabled ? "right-0.5" : "right-[18px]",
-                  ].join(" ")}
-                />
+        {scheduled.map((item) => (
+          <div key={item.id} className="group flex items-center gap-3 px-3 py-3 rounded-xl bg-ink-850/40 border border-white/5 hover:border-white/10 transition">
+            <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-iris-500/15 text-iris-400">
+              <CalendarClock className="w-[18px] h-[18px]" strokeWidth={2} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-slate-100 truncate">{item.title}</p>
+              <p className="flex items-center gap-1 text-[10px] text-slate-500 mt-1">
+                <Clock className="w-3 h-3" />
+                ينشر {formatDate(item.scheduled_at)}
+              </p>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button onClick={() => change(item, { status: "published" })} disabled={busyId === item.id} className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-300 hover:bg-white/5" aria-label="نشر الآن">
+                {busyId === item.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              </button>
+              <button onClick={() => reschedule(item)} className="p-1.5 rounded-lg text-slate-400 hover:text-sky-300 hover:bg-white/5" aria-label="تغيير الموعد">
+                <CalendarClock className="w-4 h-4" />
+              </button>
+              <button onClick={() => change(item, { status: "draft" })} disabled={busyId === item.id} className="p-1.5 rounded-lg text-slate-400 hover:text-amber-300 hover:bg-white/5" aria-label="إلغاء الجدولة">
+                <Undo2 className="w-4 h-4" />
               </button>
             </div>
-          );
-        })}
+          </div>
+        ))}
+        {!scheduled.length && (
+          <p className="px-3 py-6 text-center text-[11px] text-slate-500">
+            جدول أي محتوى من الأرشيف ليُنشر تلقائيًا في الموعد الذي تختاره.
+          </p>
+        )}
       </div>
     </div>
   );

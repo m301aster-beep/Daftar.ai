@@ -1,12 +1,13 @@
 import { useRef, useState } from "react";
 import { Camera, ImagePlus, Mail, MessageCircle, Phone, Save, ShieldCheck, UserRound } from "lucide-react";
 import { useTeacher } from "@/lib/teacherContext";
-import { uploadTeacherImage } from "@/lib/api";
+import { saveSetting, uploadTeacherImage } from "@/lib/api";
 
 export default function TeacherProfilePanel() {
   const { session, profile, updateProfile } = useTeacher();
   const [form, setForm] = useState({ organization: profile?.organization || "الكونية", name: profile?.name || "", picture: profile?.picture || "", logo: profile?.logo || "", whatsapp: profile?.whatsapp || "", contact: profile?.contact || "" });
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState("");
   const [error, setError] = useState("");
   const photoRef = useRef(null); const logoRef = useRef(null);
@@ -17,7 +18,27 @@ export default function TeacherProfilePanel() {
     if (session?.preview) { const reader = new FileReader(); reader.onload = () => update(key, reader.result); reader.readAsDataURL(file); return; }
     try { setUploading(key); update(key, await uploadTeacherImage(file, key)); } catch (uploadError) { setError(uploadError.message || "تعذر رفع الصورة"); } finally { setUploading(""); }
   };
-  const submit = (event) => { event.preventDefault(); updateProfile(form); setSaved(true); setTimeout(() => setSaved(false), 2200); };
+  const submit = async (event) => {
+    event.preventDefault();
+    setError("");
+    if (session?.preview) {
+      updateProfile(form);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2200);
+      return;
+    }
+    setSaving(true);
+    try {
+      await saveSetting("profile", { name: form.name, organization: form.organization, whatsapp: form.whatsapp, contact: form.contact, picture: form.picture, logo: form.logo });
+      updateProfile(form);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2200);
+    } catch (saveError) {
+      setError(saveError.message || "تعذر حفظ بيانات البروفايل");
+    } finally {
+      setSaving(false);
+    }
+  };
   const initials = (form.name || "م").charAt(0);
 
   return <div className="profile-page">
@@ -56,7 +77,7 @@ export default function TeacherProfilePanel() {
           <label>اسم المؤسسة<input value={form.organization} onChange={(e) => update("organization", e.target.value)} /></label>
           <label><span><MessageCircle size={14} />واتساب</span><input value={form.whatsapp} onChange={(e) => update("whatsapp", e.target.value)} type="tel" dir="ltr" placeholder="+20 100 000 0000" /></label>
           <label><span><Phone size={14} />تواصل إضافي</span><input value={form.contact} onChange={(e) => update("contact", e.target.value)} placeholder="بريد أو رابط" /></label>
-          <div className="profile-save-row"><span>{error || (session?.preview ? "وضع المعاينة" : "يتم حفظ بياناتك في حسابك")}</span><button className="primary-button" disabled={Boolean(uploading)}><Save size={15} />{saved ? "تم الحفظ" : "حفظ التغييرات"}</button></div>
+          <div className="profile-save-row"><span>{error || (session?.preview ? "وضع المعاينة — لن تُحفظ التغييرات" : "تُحفظ بياناتك في حسابك على Neon")}</span><button className="primary-button" disabled={Boolean(uploading) || saving}><Save size={15} />{saving ? "جارٍ الحفظ..." : saved ? "تم الحفظ" : "حفظ التغييرات"}</button></div>
         </form>
       </section>
     </div>
