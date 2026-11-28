@@ -104,6 +104,14 @@ export async function buildPaperPdf({ result, teacherName = "", schoolName = "",
   return { blob, filename: paperFilename(result, suffix), title: doc.title };
 }
 
+// نسخة التطبيق القديمة (قبل جسر الملفات) مش بتقدر تنزّل من الـ WebView، فنقول للمعلم يحدّث
+function isAndroidWebView() {
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  return /Android/.test(ua) && /; wv\)/.test(ua);
+}
+
+const UPDATE_HINT = "تحميل الملف محتاج آخر نسخة من تطبيق دفتر. نزّل التحديث (APK) من صفحة الإصدارات على GitHub، وبعد كده الزرار هيشتغل.";
+
 /** يحفظ ملف PDF على الجهاز (تطبيق أندرويد أو المتصفح). */
 export async function savePdf({ blob, filename }) {
   const native = typeof window !== "undefined" ? window.DaftarNative : null;
@@ -112,6 +120,7 @@ export async function savePdf({ blob, filename }) {
     native.saveFile(base64, filename, "application/pdf");
     return "device";
   }
+  if (isAndroidWebView()) throw new Error(UPDATE_HINT);
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
